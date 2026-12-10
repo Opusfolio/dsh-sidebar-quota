@@ -1,0 +1,34 @@
+{
+  "name": "dsh-sidebar-quota",
+  "version": "0.1.0",
+  "description": "Show remaining Codex and Antigravity subscription quota in the DeepSeek Harness sidebar.",
+  "keywords": ["dsh-plugin", "deepseek-harness", "codex", "antigravity", "quota"],
+  "repository": { "type": "git", "url": "git+https://github.com/TCDS-Love/dsh-sidebar-quota.git" },
+  "bugs": { "url": "https://github.com/TCDS-Love/dsh-sidebar-quota/issues" },
+  "homepage": "https://github.com/TCDS-Love/dsh-sidebar-quota#readme",
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.2.3-0" },
+  "files": ["lib/*.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

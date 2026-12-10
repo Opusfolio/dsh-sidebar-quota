@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sidebar quota",
+    "description": "Shows remaining Codex and Antigravity quota above the profile in the left sidebar. Open the quota card to see reset times, or select the refresh button to update it. Enable and sign in to dsh-codex-subscription or dsh-agy-link to show that source. The widget itself is currently in Simplified Chinese. It reads from this DSH instance without storing credentials or sending data to an additional service."
+  }
+}
