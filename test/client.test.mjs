@@ -70,6 +70,11 @@ function fixture() {
   const rpc = { call(...args) { calls.push(json(args)); return handlers.rpc(...args); } };
   const ctx = {
     get(key) { assert.equal(key, "connection"); return { rpc }; },
+    inject(keys, install) {
+      assert.deepEqual(Array.from(keys), ["accountUi", "remote", "remote.account", "locale"]);
+      assert.equal(typeof install, "function");
+      // This host has no account service: Cordis does not activate the optional scope.
+    },
     on(key, fn) {
       connectionEvents.addEventListener(key, fn);
       return () => connectionEvents.removeEventListener(key, fn);
@@ -94,13 +99,24 @@ function fixture() {
   const React = {
     createElement(tag, props, ...children) { return { tag, props: props ?? {}, children: children.flat(Infinity) }; },
     useSyncExternalStore(subscribe, read) {
-      rendering.unsubscribe ??= subscribe(() => {});
+      const instance = rendering;
+      instance.unsubscribe ??= subscribe(() => { instance.dirty = true; });
       return read();
     },
     useState(initial) {
       const instance = rendering;
       instance.state ??= initial;
-      return [instance.state, update => { instance.state = update(instance.state); }];
+      return [instance.state, update => { instance.state = update(instance.state); instance.dirty = true; }];
+    },
+    useReducer(reducer, initial) {
+      const instance = rendering;
+      instance.value ??= initial;
+      return [instance.value, action => { instance.value = reducer(instance.value, action); instance.dirty = true; }];
+    },
+    useEffect(setup, deps) {
+      const instance = rendering;
+      assert.deepEqual(Array.from(deps), []); // The widget clock is a mount-only effect.
+      if (!instance.cleanup) instance.pending = setup;
     }
   };
   let plugin;
@@ -125,13 +141,22 @@ function fixture() {
     plugin, moduleId, imports, ctx, handlers, calls, urls, styles, slots, timers, window, document, connectionEvents,
     mount() {
       const { render } = slots[0];
-      const instance = {};
+      const instance = { dirty: true };
+      let tree, lastWide;
       return {
         draw(wide) {
+          if (!instance.dirty && lastWide === wide) return tree;
+          lastWide = wide;
+          instance.dirty = false;
           rendering = instance;
-          try { return render({ wide }); } finally { rendering = undefined; }
+          try { tree = render({ wide }); } finally { rendering = undefined; }
+          if (instance.pending) {
+            instance.cleanup = instance.pending();
+            instance.pending = undefined;
+          }
+          return tree;
         },
-        unmount() { instance.unsubscribe?.(); }
+        unmount() { instance.cleanup?.(); instance.unsubscribe?.(); }
       };
     },
     dispose() { for (const off of effects.splice(0).reverse()) off(); },
@@ -240,9 +265,10 @@ test("window labels, countdowns and bar colors include boundary values", () => {
   assert.deepEqual([18000, WEEK, 5400, 37, 0, NaN].map(formatWindowLabel), ["5h", "7d", "90m", "37s", "—", "—"]);
   assert.equal(formatCountdown(null, NOW), "重置时间未知");
   assert.equal(formatCountdown(NOW, NOW), "已到重置时间");
-  assert.equal(formatCountdown(NOW + 1000, NOW), "1m 后重置");
-  assert.equal(formatCountdown(NOW + 8100000, NOW), "2h15m 后重置");
-  assert.equal(formatCountdown(NOW + 99 * HOUR * 1000, NOW), "4d3h 后重置");
+  assert.equal(formatCountdown(NOW + 1000, NOW), "不足1分钟");
+  assert.equal(formatCountdown(NOW + 60000, NOW), "还剩 1分钟");
+  assert.equal(formatCountdown(NOW + 8100000, NOW), "还剩 2小时15分");
+  assert.equal(formatCountdown(NOW + 99 * HOUR * 1000, NOW), "还剩 4天3小时");
   assert.deepEqual([0, 19, 20, 49, 50, 100, null].map(pickBarTone),
     ["red", "red", "amber", "amber", "green", "green", "neutral"]);
 });
@@ -253,8 +279,8 @@ function nodes(tree) {
 }
 
 function words(tree) {
-  if (typeof tree === "string") return tree;
-  return tree?.children?.map(words).join(" ") ?? "";
+  if (typeof tree === "string" || typeof tree === "number") return String(tree);
+  return tree?.children?.map(words).join("") ?? "";
 }
 
 function control(tree, className) {
@@ -291,13 +317,24 @@ test("slot mounts once, shares reads, renders accessible card, details and compa
   ]);
   let tree = card.draw();
   assert.equal(tree.props["data-sidebar-quota"], "card");
-  for (const text of ["额度", "Codex", "5h 87%", "7d 19%", "Gemini", "Claude", "7d 76%"]) assert.ok(words(tree).includes(text));
+  assert.equal(words(control(tree, "sq-heading")), "剩余额度");
+  const groups = nodes(tree).filter(n => n.props.className === "sq-group");
+  assert.deepEqual(groups.map(group => words(control(group, "sq-label"))), ["Codex", "Gemini", "Claude", "DeepSeek 钱包"]);
+  const [codex, gemini, , wallet] = groups;
+  assert.equal(words(control(wallet, "sq-note")), "账户服务不可用");
+  assert.deepEqual(groups.map(group => nodes(group).filter(n => n.props.className === "sq-window").map(w =>
+    [words(control(w, "sq-win-tag")), words(control(w, "sq-win-pct"))])), [
+    [["5h", "87%"], ["7d", "19%"]], [["5h", "33%"], ["7d", "18%"]], [["7d", "76%"]], []
+  ]);
+  assert.equal(words(control(codex, "sq-countdown")), "还剩 2小时15分");
   assert.match(control(tree, "sq-refresh").props.title, /最近同步/);
-  assert.match(nodes(tree).find(n => n.props.title?.startsWith("Gemini")).props.title, /待刷新/);
+  assert.match(gemini.props.title, /5h 剩余 33% · 待刷新/);
+  assert.equal(control(tree, "sq-detail"), undefined);
   control(tree, "sq-body").props.onClick();
   tree = card.draw(true);
   assert.equal(control(tree, "sq-body").props["aria-expanded"], true);
-  assert.match(words(tree), /5h 2h15m 后重置/);
+  assert.equal(words(control(tree, "sq-detail")),
+    `5h · ${new Date(NOW + 8100000).toLocaleString()} · 7d · ${new Date(NOW + 51 * HOUR * 1000).toLocaleString()}`);
   assert.match(words(tree), /待刷新/);
   control(tree, "sq-body").props.onClick();
   assert.equal(control(card.draw(true), "sq-body").props["aria-expanded"], false);
@@ -310,10 +347,14 @@ test("slot mounts once, shares reads, renders accessible card, details and compa
   await settled();
   assert.deepEqual(f.urls.map(r => r.init.method), ["GET", "POST", "GET"]);
   assert.equal(f.calls.at(-1)[2].force, true);
+  assert.equal(f.timers.size, 3); // One shared poll plus a minute clock for each view.
+  assert.equal(f.document.count(), 3);
   rail.unmount();
-  assert.equal(f.timers.size, 1);
+  assert.equal(f.timers.size, 2);
+  assert.equal(f.document.count(), 2);
   card.unmount();
   assert.equal(f.timers.size, 0);
+  assert.equal(f.document.count(), 1); // Only the controller's visibility listener remains.
   f.dispose();
   for (const target of [f.document, f.window, f.connectionEvents]) assert.equal(target.count(), 0);
   assert.equal(f.styles.size, 0);
@@ -356,8 +397,13 @@ test("an AGY reset deadline crossed during a 304 changes the tooltip while prese
   const view = f.mount();
   view.draw(false);
   await settled();
-  assert.match(view.draw(false).props.title, /Gemini\n5h 剩余 42% · 1m 后重置/);
-  await f.advance(900000);
+  assert.match(view.draw(false).props.title, /Gemini\n5h 剩余 42% · 不足1分钟/);
+  await f.advance(60000);
+  assert.equal(f.urls.length, 1); // Only the local clock can invalidate this render.
+  assert.equal(f.calls.length, 2);
+  assert.match(view.draw(false).props.title, /Gemini\n5h 剩余 42% · 待刷新/);
+  await f.advance(840000);
+  assert.equal(f.urls[1].init.headers["If-None-Match"], '"one"');
   assert.match(view.draw(false).props.title, /Gemini\n5h 剩余 42% · 待刷新/);
   view.unmount();
   f.dispose();

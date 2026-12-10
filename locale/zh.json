@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "侧栏订阅额度",
-    "description": "在左侧栏底部的个人资料上方显示 Codex 和 Antigravity 的剩余额度。点击额度卡片正文展开重置时间，点击刷新按钮更新数据。请先启用并登录对应的 dsh-codex-subscription 或 dsh-agy-link。本插件从当前 DSH 实例读取数据，不保存凭据或将数据发送给额外的服务。"
+    "description": "侧栏显示 Codex 和 Antigravity 的剩余额度及本地重置时间，并按币种显示已登录 DeepSeek 账户的充值和赠送余额。点击刷新按钮可更新数据。插件不读取密钥或保存账户凭据。"
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "dsh-sidebar-quota",
-  "version": "0.1.0",
-  "description": "Show remaining Codex and Antigravity subscription quota in the DeepSeek Harness sidebar.",
+  "version": "0.1.1",
+  "description": "Show subscription quota and the signed-in DeepSeek account's wallet balances in the sidebar.",
   "keywords": ["dsh-plugin", "deepseek-harness", "codex", "antigravity", "quota"],
   "repository": { "type": "git", "url": "git+https://github.com/TCDS-Love/dsh-sidebar-quota.git" },
   "bugs": { "url": "https://github.com/TCDS-Love/dsh-sidebar-quota/issues" },
