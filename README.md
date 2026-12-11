@@ -1,27 +1,35 @@
 # 侧栏订阅额度 / Sidebar quota for DSH
 
-在 DeepSeek Harness 左侧栏底部的个人资料上方，显示 Codex 和 Antigravity 的剩余额度和重置时间。此插件为社区项目，并非 DeepSeek、OpenAI 或 Google 的官方产品。
+在 DeepSeek Harness 左侧栏底部显示 Codex、Antigravity 和千问 Token Plan 的剩余额度，以及 DeepSeek 钱包余额。此插件为社区项目。
 
 ## 安装
 
 1. 在 DSH 的「插件」中启用并登录 `dsh-codex-subscription` 或 `dsh-agy-link`。只启用一个也能查看该来源；未配置的来源会显示不可用或未登录。本插件不自动安装这两个插件。
-2. 在「插件 → 添加插件」中粘贴 [v0.1.2 安装包直链](https://github.com/TCDS-Love/dsh-sidebar-quota/releases/download/v0.1.2/dsh-sidebar-quota-0.1.2.tgz)。也可以先下载 `.tgz`，再输入包的本地绝对路径。插件不需要执行构建脚本。
-3. 已经装过旧版也可以用同一个入口更新。如 DSH 提示，按提示重启。展开左侧栏，在个人资料上方查看「剩余额度」卡片。要回滚，可重新添加 [v0.1.1 安装包](https://github.com/TCDS-Love/dsh-sidebar-quota/releases/download/v0.1.1/dsh-sidebar-quota-0.1.1.tgz)。
+2. 在「插件 → 添加插件」中粘贴 [v0.1.3 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.3/dsh-sidebar-quota-0.1.3.tgz)，也可以下载 `.tgz` 后输入它的本地绝对路径。不需要执行构建脚本。千问额度还需要[安装并登录官方 CLI](#千问-ai-平台-token-plan)。
+3. 已经装过旧版也可以用同一个入口更新。如 DSH 提示，按提示重启。展开左侧栏，在个人资料上方查看「剩余额度」卡片。要回滚，可重新添加 [v0.1.2 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.2/dsh-sidebar-quota-0.1.2.tgz)。
 
 ## 使用
 
 - 卡片使用透明背景，不再添加紫色叠层、背景模糊或阴影。卡片底色来自所在位置的侧栏，额度条和边框保留。
 - DeepSeek 区显示当前 DSH 登录账户的充值余额，以及有可用金额的赠送余额。各币种和钱包分别列出，不换算成百分比；未登录或读取失败时不会显示成零余额。折叠侧栏后可在额度提示中查看金额。
-- 每条进度条上方直接显示额度周期、本地重置时间（月/日 时:分）和剩余百分比。若服务没有提供时间，显示「重置时间未知」。日期下方直接显示距离下次重置的时间，可见时每分钟更新，不额外查询额度。点击卡片可查看完整日期时间。「待刷新」表示已过重置时间，但上游仍报告未满额。AGY 保留上次可用数据时，星号标记陈旧数据。
+- 卡片默认只显示额度周期和剩余百分比，同一来源的多个窗口并排；点击「详情」查看本地重置时间、倒计时和钱包分类。鼠标悬停也可查看完整重置时间。倒计时可见时每分钟更新，不额外查询额度。「待刷新」表示已过重置时间，但上游仍报告未满额；AGY 的星号标记上次成功数据。
 - 点击右上角刷新按钮可手动向上游插件请求更新。页面可见且小组件已挂载时，每 15 分钟自动读取；隐藏时暂停，重新可见且数据读取时间已超过 15 分钟时重读。
-- 左侧栏折叠时，双条分别显示 Codex 和 AGY 的最低剩余值。若 Windows 原生标题栏模式隐藏了折叠状态下的侧栏页脚，请展开侧栏查看。
+- 左侧栏折叠时，前两条显示 Codex 和 AGY 的最低剩余值；有千问额度数据时显示第三条。若 Windows 原生标题栏模式隐藏了折叠状态下的侧栏页脚，请展开侧栏查看。
 - Antigravity 显示当前选定账户的额度，而不是累加账户池；Gemini、Claude、Argon 只在上游返回相应数据时显示。上游接口改变可能影响显示。
+
+## 千问 AI 平台 Token Plan
+
+支持 `platform.qianwenai.com` 的 **Token Plan 个人版**，不是阿里云百炼 Coding Plan、千问聊天会员或国际版。请在运行 DSH 的同一台电脑、同一个系统账号安装 [QianWen 官方 CLI](https://platform.qianwenai.com/cli) 1.14.0 或更新的 1.x 版本，并在终端执行 `qianwen auth login`。插件不会自动安装 CLI、触发登录或读取浏览器 Cookie。Windows 默认识别 npm 全局安装；若使用非标准位置，可以通过 `DSH_QIANWEN_CLI_PATH` 给 DSH Host 指定官方 npm 包内 `dist/bin/qianwen.js` 的绝对路径。
+
+登录后点「剩余额度」卡片上的刷新。插件只运行 [官方只读额度命令](https://platform.qianwenai.com/docs/api-reference/preparation/cli#subscription-tokenplan-status) `qianwen subscription tokenplan status --edition individual --format json`。通常显示月度剩余百分比；上游有周窗口或明确的重置时间时才显示对应数据。不按套餐标称值反推 Credits，不显示团队额度或独立的 Harness 权益。真实 Credits 绝对值可在[官方工作台](https://platform.qianwenai.com/home/analytics/token-plan/individual)查看。仅 DSH 实例所有者可查询；浏览器只接收额度窗口和状态，不接收 CLI 原始输出或账号信息。
+
+**Qwen Token Plan (mainland China, Personal):** Install the official QianWen CLI on the DSH host and run `qianwen auth login` separately. The widget reports remaining percentages and upstream-provided reset times only. It never extracts browser cookies or requests an inference key.
 
 ## 兼容性与隐私
 
 本地版所用环境为 Windows DSH NEXT、DSH 内核 `0.2.2-rc.5`、`dsh-codex-subscription` `3.2.39` 和 `dsh-agy-link` `0.6.145`。发布候选包在同一内核的空白测试 profile 中以本地 `.tgz` 通过 `dsh plugin add` 安装并完成 bundle 注册。这里不承诺其他宿主或来源版本。小组件目前使用简体中文，DSH 插件列表元数据提供中英双语。
 
-插件通过当前 DSH 实例的 Codex RPC 和同源 AGY 接口读取额度，通过 DSH 自带的账户服务读取已登录 DeepSeek 账户的充值和赠送余额。手动刷新会请求现有上游插件更新状态；本插件没有独立登录流程、不保存凭据、不添加遥测，也不连接额外的服务。AGY 的最近一次额度快照只在页面内存中保留。
+插件通过当前 DSH 实例的 Codex RPC 和同源 AGY 接口读取额度，通过 DSH 自带的账户服务读取 DeepSeek 钱包，通过宿主机的官方千问 CLI 查询 Token Plan。手动刷新会向各来源请求更新。本插件不保存凭据、不添加遥测，不向额外的第三方转发额度。AGY 的最近一次额度快照只在页面内存中保留。
 
 关闭插件可恢复原侧栏，移除可卸载；如提示重启，请重启。不会删除上游插件或退出其账户。
 
@@ -29,7 +37,7 @@
 
 This community bundle displays remaining Codex and Antigravity quota and reset times above the user profile in the DSH left sidebar. Install and sign in to `dsh-codex-subscription` and/or `dsh-agy-link` separately. Use the package URL from a GitHub Release, if available, or add the extracted source directory in DSH’s **Plugins → Add plugin**. No build is required. The widget is in Simplified Chinese, with English and Chinese Plugin Manager metadata.
 
-Each quota window shows its local reset date and time next to the remaining percentage. The countdown below each upcoming reset updates every minute while visible. Click the card for the full timestamp, or use the refresh icon to request fresh data. Automatic reads run every 15 minutes while the widget is mounted and the page is visible. The widget reads from the current DSH instance; it neither stores credentials nor adds telemetry. Disable or remove it in the Plugins page to restore the original sidebar.
+The compact card shows remaining percentages side by side. Select Details to see local reset times, minute-by-minute countdowns, and wallet categories, or use the refresh icon to request fresh data. Automatic reads run every 15 minutes while the widget is mounted and the page is visible. The widget reads from the current DSH instance; it neither stores credentials nor adds telemetry. Disable or remove it in the Plugins page to restore the original sidebar.
 
 ## 开发 / Development
 

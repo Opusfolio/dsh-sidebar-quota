@@ -1,0 +1,7 @@
+url: https://github.com/Opusfolio/dsh-sidebar-quota
+name: Opusfolio/dsh-sidebar-quota
+category: usage
+description:
+  en: Shows remaining Codex, Antigravity and Qwen Personal Token Plan quota and DeepSeek wallet balances in the left sidebar.
+  zh: 在左侧栏显示 Codex、Antigravity 和千问个人版 Token Plan 的剩余额度，以及 DeepSeek 钱包余额。
+tarball: https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.3/dsh-sidebar-quota-0.1.3.tgz

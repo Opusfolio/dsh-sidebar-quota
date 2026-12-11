@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sidebar quota",
-    "description": "Shows Codex and Antigravity quota, local reset times, and the signed-in DeepSeek account’s recharge and bonus balances by currency. Select refresh to update. The widget is in Simplified Chinese and does not read keys or store credentials."
+    "description": "Shows Codex and Antigravity quota, DeepSeek wallet balances, and mainland QianWen AI Platform personal Token Plan quota. Qwen requires the official QianWen CLI on the DSH host and a separate CLI login. The plugin reads the remaining percentage and any reported reset time; it does not extract browser cookies or store credentials. Select refresh to update."
   }
 }

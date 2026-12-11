@@ -50,6 +50,7 @@ function fixture() {
   const styles = new Set();
   const effects = [];
   const calls = [];
+  const qwenCalls = [];
   const urls = [];
   const imports = [];
   const slots = [];
@@ -65,11 +66,16 @@ function fixture() {
   };
   const handlers = {
     rpc: async (_route, method) => method.endsWith("/status") ? signedIn : usage,
+    qwen: async () => ({ ok: false, error: { code: "forbidden" } }),
     fetch: async () => response()
   };
-  const rpc = { call(...args) { calls.push(json(args)); return handlers.rpc(...args); } };
+  const rpc = { call(...args) {
+    if (args[1] === "dsh-sidebar-quota/qwen-token-plan") { qwenCalls.push(args); return handlers.qwen(...args); }
+    calls.push(json(args));
+    return handlers.rpc(...args);
+  } };
   const ctx = {
-    get(key) { assert.equal(key, "connection"); return { rpc }; },
+    get(key) { if (key === "locale") return undefined; assert.equal(key, "connection"); return { rpc }; },
     inject(keys, install) {
       assert.deepEqual(Array.from(keys), ["accountUi", "remote", "remote.account", "locale"]);
       assert.equal(typeof install, "function");
@@ -108,6 +114,7 @@ function fixture() {
       instance.state ??= initial;
       return [instance.state, update => { instance.state = update(instance.state); instance.dirty = true; }];
     },
+    useId() { return rendering.id ??= `test-id-${++serial}`; },
     useReducer(reducer, initial) {
       const instance = rendering;
       instance.value ??= initial;
@@ -138,7 +145,7 @@ function fixture() {
     clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id)
   });
   return {
-    plugin, moduleId, imports, ctx, handlers, calls, urls, styles, slots, timers, window, document, connectionEvents,
+    plugin, moduleId, imports, ctx, handlers, calls, qwenCalls, urls, styles, slots, timers, window, document, connectionEvents,
     mount() {
       const { render } = slots[0];
       const instance = { dirty: true };
@@ -187,7 +194,16 @@ test("client registers its DSH envelope, host export, bundle patch and only host
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
   const host = await import("../lib/index.js");
   assert.equal(host.name, "sidebar-quota");
-  assert.equal(host.apply(), undefined);
+  let deps;
+  let channel;
+  host.apply({ inject(keys, install) {
+    deps = keys;
+    install({ effect(fn) { assert.equal(typeof fn(), "function"); }, connection: { fetch: {
+      register(route) { channel = route.path; assert.equal(typeof route.fetch, "function"); assert.deepEqual(route.methods, ["POST"]); }
+    } } });
+  } });
+  assert.deepEqual(deps, ["connection"]);
+  assert.equal(channel, "/api/dsh-sidebar-quota/qwen-token-plan");
   assert.equal(manifest.name, f.moduleId);
   assert.equal(manifest.exports["./client"], "./lib/client.js");
   assert.equal(manifest.dsh.bundle.patch, "./cordis.patch.yml");
@@ -307,7 +323,7 @@ test("the quota card shows the existing sidebar surface rather than tinting or b
   const card = css.match(/\[data-sidebar-quota="card"\]\s*\{([^}]+)\}/)?.[1] ?? "";
   assert.match(card, /background:\s*transparent\s*;/);
   assert.doesNotMatch(card, /backdrop-filter|background-color|box-shadow/);
-  assert.match(css, /\.sq-body:hover\s*\{\s*background:\s*transparent\s*;/);
+  assert.match(css, /\.sq-body\s*\{[^}]*background:\s*transparent\s*;/);
   f.dispose();
 });
 
@@ -337,18 +353,26 @@ test("slot mounts once, shares reads, renders accessible card, details and compa
     [words(control(w, "sq-win-tag")), words(control(w, "sq-win-pct"))])), [
     [["5h", "87%"], ["7d", "19%"]], [["5h", "33%"], ["7d", "18%"]], [["7d", "76%"]], []
   ]);
-  assert.equal(words(control(codex, "sq-countdown")), "还剩 2小时15分");
+  assert.equal(control(codex, "sq-countdown"), undefined);
+  assert.equal(control(codex, "sq-reset"), undefined);
+  assert.equal(control(tree, "sq-body").props["data-sq-summary"], "");
+  assert.equal(words(control(tree, "sq-toggle")), "详情");
   assert.match(control(tree, "sq-refresh").props.title, /最近同步/);
   assert.match(gemini.props.title, /5h 剩余 33% · 待刷新/);
   assert.equal(control(tree, "sq-detail"), undefined);
-  control(tree, "sq-body").props.onClick();
+  control(tree, "sq-toggle").props.onClick();
   tree = card.draw(true);
-  assert.equal(control(tree, "sq-body").props["aria-expanded"], true);
+  assert.equal(control(tree, "sq-body").tag, "div");
+  assert.equal(control(tree, "sq-toggle").props["aria-controls"], control(tree, "sq-body").props.id);
+  assert.equal(control(tree, "sq-toggle").props["aria-expanded"], true);
+  assert.equal(words(control(tree, "sq-toggle")), "收起");
+  assert.equal(control(tree, "sq-body").props["data-sq-summary"], undefined);
+  assert.equal(words(control(tree, "sq-countdown")), "还剩 2小时15分");
   assert.equal(words(control(tree, "sq-detail")),
     `5h · ${new Date(NOW + 8100000).toLocaleString()} · 7d · ${new Date(NOW + 51 * HOUR * 1000).toLocaleString()}`);
   assert.match(words(tree), /待刷新/);
-  control(tree, "sq-body").props.onClick();
-  assert.equal(control(card.draw(true), "sq-body").props["aria-expanded"], false);
+  control(tree, "sq-toggle").props.onClick();
+  assert.equal(control(card.draw(true), "sq-toggle").props["aria-expanded"], false);
   const compact = rail.draw(false);
   assert.equal(compact.tag, "button");
   assert.match(compact.props.title, /Codex[\s\S]*87%[\s\S]*Gemini[\s\S]*Claude/);
@@ -486,6 +510,7 @@ test("a reset during Codex RPC refreshes through the new transport and suppresse
   assert.deepEqual(labels(store.getSnapshot().agy), ["Gemini", "Claude"]);
   const nextCalls = [];
   f.ctx.get = () => ({ rpc: { async call(...args) {
+    if (args[1] === "dsh-sidebar-quota/qwen-token-plan") return f.handlers.qwen(...args);
     nextCalls.push(args);
     return ok({ authenticated: false });
   } } });
@@ -521,6 +546,36 @@ test("missing plugin, rejected RPC, signed-out status and invalid HTTP all recov
   assert.equal(f.calls.filter(c => c[1].endsWith("usage")).length, 0);
   assert.equal(store.getSnapshot().agy.message, undefined);
   store.stop();
+});
+
+test("Qwen monthly quota appears in the card and compact rail; sign-out clears its prior value", async () => {
+  const f = fixture();
+  f.handlers.qwen = async () => ok({ status: "ready", windows: [
+    { period: "monthly", percent: 37.25, resetsAt: NOW + HOUR * 1000 },
+    { period: "weekly", percent: null, resetsAt: null }
+  ] });
+  f.plugin.apply(f.ctx);
+  const view = f.mount();
+  view.draw(true);
+  await settled();
+  const [channel, method, payload, signal] = f.qwenCalls[0];
+  assert.equal(channel, "/api");
+  assert.equal(method, "dsh-sidebar-quota/qwen-token-plan");
+  assert.deepEqual(json(payload), {});
+  assert.equal(signal.aborted, false);
+  const qwen = nodes(view.draw(true)).find(n => n.props.title?.startsWith("Qwen Token Plan\n"));
+  assert.match(words(qwen), /1mo.*37\.25%/);
+  const rail = view.draw(false);
+  assert.match(rail.props.title, /Qwen Token Plan\n1mo 剩余 37\.25%/);
+  assert.deepEqual(nodes(rail).filter(n => n.props.className === "sq-fill").map(n => n.props.style.width), ["19%", "18%", "37.25%"]);
+  f.handlers.qwen = async () => ok({ status: "signed-out", windows: [] });
+  rail.props.onClick();
+  await settled();
+  const next = view.draw(true);
+  assert.match(words(next), /请在千问 CLI 登录/);
+  assert.doesNotMatch(words(next), /37\.25%/);
+  view.unmount();
+  f.dispose();
 });
 
 function untilAborted(signal) {
