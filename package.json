@@ -1,6 +1,6 @@
 {
   "name": "dsh-sidebar-quota",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Show subscription quota and the signed-in DeepSeek account's wallet balances in the sidebar.",
   "keywords": ["dsh-plugin", "deepseek-harness", "codex", "antigravity", "quota"],
   "repository": { "type": "git", "url": "git+https://github.com/TCDS-Love/dsh-sidebar-quota.git" },

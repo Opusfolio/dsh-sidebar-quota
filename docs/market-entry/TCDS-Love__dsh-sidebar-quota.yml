@@ -4,4 +4,4 @@ category: usage
 description:
   en: Shows remaining Codex and Antigravity subscription quota and reset times in the left sidebar.
   zh: 在左侧栏显示 Codex 和 Antigravity 的剩余订阅额度及重置时间。
-tarball: https://github.com/TCDS-Love/dsh-sidebar-quota/releases/download/v0.1.0/dsh-sidebar-quota-0.1.0.tgz
+tarball: https://github.com/TCDS-Love/dsh-sidebar-quota/releases/download/v0.1.2/dsh-sidebar-quota-0.1.2.tgz

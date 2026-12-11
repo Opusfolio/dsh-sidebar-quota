@@ -300,6 +300,17 @@ function startStore(f) {
   return { ...controller, stop, unsubscribe };
 }
 
+test("the quota card shows the existing sidebar surface rather than tinting or blurring it", () => {
+  const f = fixture();
+  f.plugin.apply(f.ctx);
+  const css = [...f.styles][0].textContent;
+  const card = css.match(/\[data-sidebar-quota="card"\]\s*\{([^}]+)\}/)?.[1] ?? "";
+  assert.match(card, /background:\s*transparent\s*;/);
+  assert.doesNotMatch(card, /backdrop-filter|background-color|box-shadow/);
+  assert.match(css, /\.sq-body:hover\s*\{\s*background:\s*transparent\s*;/);
+  f.dispose();
+});
+
 test("slot mounts once, shares reads, renders accessible card, details and compact meters, then disposes", async () => {
   const f = fixture();
   f.plugin.apply(f.ctx);
