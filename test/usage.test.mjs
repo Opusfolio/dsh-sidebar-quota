@@ -39,6 +39,24 @@ test('skip inherited requests, merge by source and model, cache revisions and re
   assert.equal((await run(signal)).total,57);assert.deepEqual(stats(),[3,3]);
 });
 
+test('host midnights split daily totals after retry replacement and inherited-prefix removal', async () => {
+  const {db, storage} = fixture();
+  const midnight = new Date(2026, 0, 1).getTime();
+  const before = {...message(1,u(10)), time:midnight-1};
+  const after = {...message(2,u(11)), time:midnight};
+  const missing = {...message(3), time:midnight+1};
+  db.set('root', {rev:1,events:[context('p','a'),before,after,missing]});
+  db.set('fork', {rev:1,cut:2,events:[context('p','a'),before,context('p','b'),after]});
+  const report = await createUsageReport(storage)(signal);
+  assert.deepEqual(report.daily.map(day=>[day.date,day.calls,day.total,day.missing]),
+    [['2025-12-31',1,36,0],['2026-01-01',2,74,1]]);
+  assert.equal(report.daily[1].groups[0].models.length,2);
+  for (const key of ['total','read','write','input','output','calls','missing']) {
+    assert.equal(report.daily.reduce((n,day)=>n+day[key],0), report[key]);
+  }
+  assert.equal(report.undated,0);
+});
+
 test('report unavailable and partial data, release handles even when reads fail',async()=>{
   const {db,storage,stats}=fixture();const run=createUsageReport(storage);
   assert.equal((await run(signal)).calls,0);db.set('bad',{rev:'x'});assert.equal((await run(signal)).status,'unavailable');

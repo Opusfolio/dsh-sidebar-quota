@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sidebar quota",
-    "description": "Select Local tokens for local DSH history by provider and model, including cache traffic, not billing. Shows Codex and Antigravity quota, DeepSeek wallet balances, and mainland QianWen AI Platform personal Token Plan quota. Qwen requires the official QianWen CLI on the DSH host and a separate CLI login. The plugin reads the remaining percentage and any reported reset time; it does not extract browser cookies or store credentials. Select refresh to update."
+    "description": "Open Settings → Sidebar quota for daily usage, trends and model details. Select Local tokens for local DSH history by provider and model, including cache traffic, not billing. Shows Codex and Antigravity quota, DeepSeek wallet balances, and mainland QianWen AI Platform personal Token Plan quota. Qwen requires the official QianWen CLI on the DSH host and a separate CLI login. The plugin reads the remaining percentage and any reported reset time; it does not extract browser cookies or store credentials. Select refresh to update."
   }
 }

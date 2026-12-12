@@ -91,7 +91,7 @@ function fixture() {
     effect(fn) { effects.push(fn()); },
     slots: {
       inject(slot, install) {
-        assert.equal(slot, "sidebar.footer.action");
+        assert.ok(["sidebar.footer.action", "settings.section", "settings.section.icon"].includes(slot));
         return install();
       },
       register(spec, render) {
@@ -153,8 +153,8 @@ function fixture() {
   });
   return {
     plugin, moduleId, imports, ctx, handlers, calls, qwenCalls, usageCalls, urls, styles, slots, timers, window, document, connectionEvents,
-    mount() {
-      const { render } = slots[0];
+    mount(slot = "sidebar.footer.action") {
+      const { render } = slots.find(entry => entry.spec.name === slot);
       const instance = { dirty: true, state: [] };
       let tree, lastWide;
       return {
@@ -166,7 +166,7 @@ function fixture() {
           rendering = instance;
           try { tree = render({ wide }); } finally { rendering = undefined; }
           if (instance.pending) {
-            instance.cleanup = instance.pending();
+            instance.cleanup = instance.pending() ?? (() => {});
             instance.pending = undefined;
           }
           return tree;
@@ -507,6 +507,44 @@ test("queued force survives a simultaneous mount and subsequent clicks without p
   assert.deepEqual(f.urls.map(r => r.init.method), ["GET", "POST", "GET"]);
   assert.equal(store.getSnapshot().busy, false);
   store.stop();
+});
+
+test("settings uses plugin title, supports date navigation, trends, empty days and model details", async () => {
+  const f = fixture();
+  const row = { model: "example-a", total: 1300, input: 100, output: 300, read: 900, write: 0, calls: 2 };
+  const day = { ...row, date: "2026-01-01", groups: [{ provider: "openai-codex", total: 1300, models: [row] }] };
+  f.handlers.tokens = async () => ok({ status: "ready", today: day.date, timeZone: "Asia/Shanghai", daily: [day], groups: day.groups });
+  f.plugin.apply(f.ctx);
+  const section = f.slots.find(entry => entry.spec.name === "settings.section");
+  assert.equal(section.spec.label(), "侧栏订阅额度");
+  assert.equal(section.spec.id, f.slots.find(entry => entry.spec.name === "settings.section.icon").spec.id);
+  const panel = f.mount("settings.section");
+  const draw = () => panel.draw(true);
+  const byLabel = label => nodes(draw()).find(n => n.props["aria-label"] === label);
+  const bars = () => nodes(draw()).filter(n => n.props.className === "sq-col");
+  draw(); await settled();
+  assert.match(words(draw()), /当日 Token1,300.*90.0%.*Codex.*example-a/);
+  assert.equal(bars().length, 7);
+  byLabel("前一天").props.onClick();
+  assert.equal(byLabel("选择日期").props.value, "2025-12-31");
+  assert.match(words(draw()), /当天没有可统计/);
+  nodes(draw()).find(n => n.tag === "button" && words(n) === "30 天").props.onClick();
+  assert.equal(bars().length, 30);
+  bars().at(-1).props.onClick();
+  assert.equal(byLabel("后一天").props.disabled, true);
+  byLabel("选择日期").props.onChange({target:{value:"2024-02-29"}});
+  assert.equal(bars().at(-1).props["aria-pressed"],true);
+  assert.match(words(draw()), /2024-01-31.*2024-02-29/);
+  f.handlers.tokens = async () => { throw new Error("offline"); };
+  const refresh = () => nodes(draw()).find(n => n.tag === "button" && words(n) === "刷新").props.onClick();
+  await refresh();
+  assert.match(words(draw()), /刷新失败.*2024-02-29/);
+  f.handlers.tokens = async () => ({ ok:false, error:{code:"forbidden"} });
+  await refresh();
+  assert.match(words(draw()), /所有者/);
+  assert.equal(bars().length,0);
+  panel.unmount(); f.dispose();
+  assert.equal(f.slots.length, 0);
 });
 
 test("local token details keep quota state and refresh without querying providers", async () => {

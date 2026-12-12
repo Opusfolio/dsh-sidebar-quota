@@ -4,9 +4,13 @@
 
 ## 安装
 
-1. 在 DSH「插件 → 添加插件」粘贴 [v0.1.4 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.4/dsh-sidebar-quota-0.1.4.tgz)，也可以下载 `.tgz` 后输入本地绝对路径，不需要执行构建脚本。
+1. 在 DSH「插件 → 添加插件」粘贴 [v0.1.5 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.5/dsh-sidebar-quota-0.1.5.tgz)，也可以下载 `.tgz` 后输入本地绝对路径，不需要执行构建脚本。
 2. 本机统计无需登录额外的订阅服务。若要查看 Codex 或 Antigravity 额度，请启用并登录 `dsh-codex-subscription` 或 `dsh-agy-link`。千问额度还需要[安装并登录官方 CLI](#千问-ai-平台-token-plan)。
-3. 展开左侧栏，在个人资料上方查看「剩余额度」卡片。如提示同名插件已安装，请先移除旧版侧栏插件再添加新版，并按提示重启。回滚可重新添加 [v0.1.3 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.3/dsh-sidebar-quota-0.1.3.tgz)。
+3. 展开左侧栏，在个人资料上方查看「剩余额度」卡片。如提示同名插件已安装，请先移除旧版侧栏插件再添加新版，并按提示重启。回滚可重新添加 [v0.1.4 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.4/dsh-sidebar-quota-0.1.4.tgz)。
+
+## 每日 Token 用量
+
+在 **设置 → 侧栏订阅额度** 选择日期，或点击 7 天 / 30 天图表中的柱子，查看当天的总量、已报告用量的请求次数、缓存读取占输入的比例，以及各来源下按用量排列的模型明细。可直接选取更早的日期，点击「今天」返回最近记录。统计按请求结果写入时的 DSH 主机本地日期归类，缓存读取占比的分母为未缓存输入、缓存读取和缓存写入之和。仅统计本机留存记录，不等同于订阅账单。
 
 ## 本机累计 Token
 
@@ -42,6 +46,8 @@
 关闭插件可恢复原侧栏，移除可卸载；如提示重启，请重启。不会删除上游插件或退出其账户。
 
 ## English
+
+Open **Settings → Sidebar quota** to view daily token usage. Select a date or a bar in the 7-day or 30-day chart to see request counts, cached input share and model details. Days follow the DSH host’s local time zone.
 
 Select **Local tokens** to see cumulative usage by provider and model across retained DSH sessions. Expand a model to inspect uncached input, output, cache reads and cache writes. Totals combine accounts, exclude inherited history and are not billing estimates. The widget also displays remaining Codex and Antigravity quota and reset times above the user profile in the DSH left sidebar. Install and sign in to `dsh-codex-subscription` and/or `dsh-agy-link` separately. Use the package URL from a GitHub Release, if available, or add the extracted source directory in DSH’s **Plugins → Add plugin**. No build is required. The widget is in Simplified Chinese, with English and Chinese Plugin Manager metadata.
 

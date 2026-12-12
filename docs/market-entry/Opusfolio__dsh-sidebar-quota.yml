@@ -2,6 +2,6 @@ url: https://github.com/Opusfolio/dsh-sidebar-quota
 name: Opusfolio/dsh-sidebar-quota
 category: usage
 description:
-  en: Shows local DSH token totals by provider and model, Codex, Antigravity and Qwen Personal Token Plan quota, and DeepSeek balances.
-  zh: 在左侧栏按来源和模型查看本机累计 Token、Codex 与 Antigravity 及千问个人版 Token Plan 的剩余额度、DeepSeek 钱包余额。
-tarball: https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.4/dsh-sidebar-quota-0.1.4.tgz
+  en: View daily and cumulative DSH token usage by provider and model, Codex, Antigravity and Qwen Personal Token Plan quota, and DeepSeek balances.
+  zh: 按来源和模型查看每日与累计 Token 用量及趋势，侧栏显示 Codex、Antigravity、千问个人版 Token Plan 剩余额度和 DeepSeek 钱包余额。
+tarball: https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.5/dsh-sidebar-quota-0.1.5.tgz
