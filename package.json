@@ -1,7 +1,7 @@
 {
   "name": "dsh-sidebar-quota",
-  "version": "0.1.3",
-  "description": "Show Codex, Antigravity and Qwen Token Plan quota and DeepSeek wallet balances in the sidebar.",
+  "version": "0.1.4",
+  "description": "Show subscription quota, DeepSeek wallet balances and local DSH token usage by provider and model in the sidebar.",
   "keywords": ["dsh-plugin", "deepseek-harness", "codex", "antigravity", "qwen", "quota"],
   "repository": { "type": "git", "url": "git+https://github.com/Opusfolio/dsh-sidebar-quota.git" },
   "bugs": { "url": "https://github.com/Opusfolio/dsh-sidebar-quota/issues" },

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "侧栏订阅额度",
-    "description": "侧栏显示 Codex、Antigravity、千问 AI 平台 Token Plan 个人版的剩余额度，以及 DeepSeek 钱包余额。千问需要在运行 DSH 的电脑安装并登录官方 QianWen CLI；插件只显示剩余百分比与服务返回的重置时间，不读取浏览器 Cookie 或保存凭据。点击刷新按钮可更新数据。"
+    "description": "点击「本机累计 Token」查看本机 DSH 按来源和模型汇总的历史用量（含缓存，不等于扣费）。侧栏显示 Codex、Antigravity、千问 AI 平台 Token Plan 个人版的剩余额度，以及 DeepSeek 钱包余额。千问需要在运行 DSH 的电脑安装并登录官方 QianWen CLI；插件只显示剩余百分比与服务返回的重置时间，不读取浏览器 Cookie 或保存凭据。点击刷新按钮可更新数据。"
   }
 }

@@ -51,6 +51,7 @@ function fixture() {
   const effects = [];
   const calls = [];
   const qwenCalls = [];
+  const usageCalls = [];
   const urls = [];
   const imports = [];
   const slots = [];
@@ -67,10 +68,12 @@ function fixture() {
   const handlers = {
     rpc: async (_route, method) => method.endsWith("/status") ? signedIn : usage,
     qwen: async () => ({ ok: false, error: { code: "forbidden" } }),
+    tokens: async () => ok({ status: "ready", calls: 0, groups: [] }),
     fetch: async () => response()
   };
   const rpc = { call(...args) {
     if (args[1] === "dsh-sidebar-quota/qwen-token-plan") { qwenCalls.push(args); return handlers.qwen(...args); }
+    if (args[1] === "dsh-sidebar-quota/token-usage") { usageCalls.push(args); return handlers.tokens(...args); }
     calls.push(json(args));
     return handlers.rpc(...args);
   } };
@@ -111,8 +114,12 @@ function fixture() {
     },
     useState(initial) {
       const instance = rendering;
-      instance.state ??= initial;
-      return [instance.state, update => { instance.state = update(instance.state); instance.dirty = true; }];
+      const slot = instance.stateIndex++;
+      instance.state[slot] ??= initial;
+      return [instance.state[slot], update => {
+        instance.state[slot] = typeof update === "function" ? update(instance.state[slot]) : update;
+        instance.dirty = true;
+      }];
     },
     useId() { return rendering.id ??= `test-id-${++serial}`; },
     useReducer(reducer, initial) {
@@ -145,16 +152,17 @@ function fixture() {
     clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id)
   });
   return {
-    plugin, moduleId, imports, ctx, handlers, calls, qwenCalls, urls, styles, slots, timers, window, document, connectionEvents,
+    plugin, moduleId, imports, ctx, handlers, calls, qwenCalls, usageCalls, urls, styles, slots, timers, window, document, connectionEvents,
     mount() {
       const { render } = slots[0];
-      const instance = { dirty: true };
+      const instance = { dirty: true, state: [] };
       let tree, lastWide;
       return {
         draw(wide) {
           if (!instance.dirty && lastWide === wide) return tree;
           lastWide = wide;
           instance.dirty = false;
+          instance.stateIndex = 0;
           rendering = instance;
           try { tree = render({ wide }); } finally { rendering = undefined; }
           if (instance.pending) {
@@ -501,6 +509,32 @@ test("queued force survives a simultaneous mount and subsequent clicks without p
   store.stop();
 });
 
+test("local token details keep quota state and refresh without querying providers", async () => {
+  const f = fixture();
+  const row = { model: "example-model", total: 1234, input: 100, output: 34, read: 1100, write: 0 };
+  f.handlers.tokens = async () => ok({ status: "ready", total: 1234, calls: 1, missing: 1,
+    groups: [{ provider: "openai-codex", total: 1234, models: [row] }] });
+  f.plugin.apply(f.ctx);
+  const card = f.mount();
+  card.draw(true);
+  await settled();
+  const upstream = () => [f.calls.length, f.qwenCalls.length, f.urls.length];
+  const before = upstream();
+  control(card.draw(true), "sq-toggle").props.onClick();
+  const button = control(card.draw(true), "sq-total");
+  assert.match(words(button), /本机累计 Token≥ 1,234/);
+  button.props.onClick();
+  await settled();
+  assert.match(words(card.draw(true)), /Codex1,234example-model1,234.*缓存读取1,100/);
+  await control(card.draw(true), "sq-refresh").props.onClick();
+  assert.equal(f.usageCalls.length, 3);
+  assert.deepEqual(upstream(), before);
+  control(card.draw(true), "sq-toggle").props.onClick();
+  assert.equal(words(control(card.draw(true), "sq-toggle")), "收起");
+  card.unmount();
+  f.dispose();
+});
+
 test("a reset during Codex RPC refreshes through the new transport and suppresses stale completion", async () => {
   const f = fixture();
   const pending = deferred();
@@ -511,6 +545,7 @@ test("a reset during Codex RPC refreshes through the new transport and suppresse
   const nextCalls = [];
   f.ctx.get = () => ({ rpc: { async call(...args) {
     if (args[1] === "dsh-sidebar-quota/qwen-token-plan") return f.handlers.qwen(...args);
+    if (args[1] === "dsh-sidebar-quota/token-usage") return f.handlers.tokens(...args);
     nextCalls.push(args);
     return ok({ authenticated: false });
   } } });

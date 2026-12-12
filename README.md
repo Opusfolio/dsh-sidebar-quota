@@ -1,12 +1,20 @@
 # 侧栏订阅额度 / Sidebar quota for DSH
 
-在 DeepSeek Harness 左侧栏底部显示 Codex、Antigravity 和千问 Token Plan 的剩余额度，以及 DeepSeek 钱包余额。此插件为社区项目。
+在 DeepSeek Harness 左侧栏按来源和模型查看累计 Token，同时显示 Codex、Antigravity 和千问 Token Plan 的剩余额度，以及 DeepSeek 钱包余额。此插件为社区项目。
 
 ## 安装
 
-1. 在 DSH 的「插件」中启用并登录 `dsh-codex-subscription` 或 `dsh-agy-link`。只启用一个也能查看该来源；未配置的来源会显示不可用或未登录。本插件不自动安装这两个插件。
-2. 在「插件 → 添加插件」中粘贴 [v0.1.3 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.3/dsh-sidebar-quota-0.1.3.tgz)，也可以下载 `.tgz` 后输入它的本地绝对路径。不需要执行构建脚本。千问额度还需要[安装并登录官方 CLI](#千问-ai-平台-token-plan)。
-3. 已经装过旧版也可以用同一个入口更新。如 DSH 提示，按提示重启。展开左侧栏，在个人资料上方查看「剩余额度」卡片。要回滚，可重新添加 [v0.1.2 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.2/dsh-sidebar-quota-0.1.2.tgz)。
+1. 在 DSH「插件 → 添加插件」粘贴 [v0.1.4 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.4/dsh-sidebar-quota-0.1.4.tgz)，也可以下载 `.tgz` 后输入本地绝对路径，不需要执行构建脚本。
+2. 本机统计无需登录额外的订阅服务。若要查看 Codex 或 Antigravity 额度，请启用并登录 `dsh-codex-subscription` 或 `dsh-agy-link`。千问额度还需要[安装并登录官方 CLI](#千问-ai-平台-token-plan)。
+3. 展开左侧栏，在个人资料上方查看「剩余额度」卡片。如提示同名插件已安装，请先移除旧版侧栏插件再添加新版，并按提示重启。回滚可重新添加 [v0.1.3 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.3/dsh-sidebar-quota-0.1.3.tgz)。
+
+## 本机累计 Token
+
+点击「剩余额度」下方的 **本机累计 Token**，查看时间范围、来源小计和模型明细。点击模型展开未缓存输入、输出、缓存读取和缓存写入。明细页的刷新只读取本地记录，点「返回额度」恢复原视图。
+
+- 按来源合并不同账号，统计本机 DSH 留存会话，包括子代理自己的请求，不重复计算继承历史或同一次请求的流式样本。
+- 含缓存流量，不等于订阅扣费。没有本机记录的来源不会显示，不从额度百分比反推 Token。若部分会话读取失败或有请求未报告用量，合计以 `≥` 标注。
+- 仅向 DSH 实例所有者提供统计。宿主按会话版本在内存缓存汇总，浏览器只收到来源、模型、统计数字和时间范围，不接收对话正文。
 
 ## 使用
 
@@ -27,7 +35,7 @@
 
 ## 兼容性与隐私
 
-本地版所用环境为 Windows DSH NEXT、DSH 内核 `0.2.2-rc.5`、`dsh-codex-subscription` `3.2.39` 和 `dsh-agy-link` `0.6.145`。发布候选包在同一内核的空白测试 profile 中以本地 `.tgz` 通过 `dsh plugin add` 安装并完成 bundle 注册。这里不承诺其他宿主或来源版本。小组件目前使用简体中文，DSH 插件列表元数据提供中英双语。
+开发环境为 Windows DSH NEXT、DSH 内核 `0.2.2-rc.5`、`dsh-codex-subscription` `3.2.39` 和 `dsh-agy-link` `0.6.145`。本机累计 Token 依赖 DSH 会话持久化服务。这里不承诺其他宿主或来源版本。小组件目前使用简体中文，DSH 插件列表元数据提供中英双语。
 
 插件通过当前 DSH 实例的 Codex RPC 和同源 AGY 接口读取额度，通过 DSH 自带的账户服务读取 DeepSeek 钱包，通过宿主机的官方千问 CLI 查询 Token Plan。手动刷新会向各来源请求更新。本插件不保存凭据、不添加遥测，不向额外的第三方转发额度。AGY 的最近一次额度快照只在页面内存中保留。
 
@@ -35,7 +43,7 @@
 
 ## English
 
-This community bundle displays remaining Codex and Antigravity quota and reset times above the user profile in the DSH left sidebar. Install and sign in to `dsh-codex-subscription` and/or `dsh-agy-link` separately. Use the package URL from a GitHub Release, if available, or add the extracted source directory in DSH’s **Plugins → Add plugin**. No build is required. The widget is in Simplified Chinese, with English and Chinese Plugin Manager metadata.
+Select **Local tokens** to see cumulative usage by provider and model across retained DSH sessions. Expand a model to inspect uncached input, output, cache reads and cache writes. Totals combine accounts, exclude inherited history and are not billing estimates. The widget also displays remaining Codex and Antigravity quota and reset times above the user profile in the DSH left sidebar. Install and sign in to `dsh-codex-subscription` and/or `dsh-agy-link` separately. Use the package URL from a GitHub Release, if available, or add the extracted source directory in DSH’s **Plugins → Add plugin**. No build is required. The widget is in Simplified Chinese, with English and Chinese Plugin Manager metadata.
 
 The compact card shows remaining percentages side by side. Select Details to see local reset times, minute-by-minute countdowns, and wallet categories, or use the refresh icon to request fresh data. Automatic reads run every 15 minutes while the widget is mounted and the page is visible. The widget reads from the current DSH instance; it neither stores credentials nor adds telemetry. Disable or remove it in the Plugins page to restore the original sidebar.
 
