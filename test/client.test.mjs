@@ -72,7 +72,7 @@ function fixture() {
     fetch: async () => response()
   };
   const rpc = { call(...args) {
-    if (args[1] === "dsh-sidebar-quota/qwen-token-plan") { qwenCalls.push(args); return handlers.qwen(...args); }
+    if (args[1].startsWith("dsh-sidebar-quota/qwen-")) { qwenCalls.push(args); return handlers.qwen(...args); }
     if (args[1] === "dsh-sidebar-quota/token-usage") { usageCalls.push(args); return handlers.tokens(...args); }
     calls.push(json(args));
     return handlers.rpc(...args);
@@ -645,10 +645,111 @@ test("Qwen monthly quota appears in the card and compact rail; sign-out clears i
   rail.props.onClick();
   await settled();
   const next = view.draw(true);
-  assert.match(words(next), /请在千问 CLI 登录/);
+  assert.match(words(next), /未登录.*去授权/);
   assert.doesNotMatch(words(next), /37\.25%/);
   view.unmount();
   f.dispose();
+});
+
+test('expired Qwen sign-in is opt-in; shares one link, updates after success and stores preferences only', async () => {
+  const f = fixture();
+  const opened = [], stored = new Map();
+  const url = 'https://platform.qianwenai.com/verify?test=fixture';
+  f.window.localStorage = { getItem: k => stored.get(k), setItem: (k, v) => stored.set(k, v) };
+  f.window.open = (...args) => opened.push(args);
+  let ready = false;
+  const windows = [{ period: 'monthly', percent: 65 }];
+  f.handlers.qwen = async (_, method) => {
+    if (method.endsWith('-auto')) return ok({ phase: 'waiting', url, initiated: true, expiresAt: NOW + 90000 });
+    if (method.endsWith('-check')) { ready = true; return ok({ phase: 'success' }); }
+    return ok(ready ? { status: 'ready', windows } : { status: 'expired', previous: { at: NOW, windows }, canAuto: true });
+  };
+  f.plugin.apply(f.ctx);
+  const panel = f.mount('settings.section'), view = f.mount();
+  panel.draw(); view.draw(true); await settled();
+  assert.match(words(view.draw(true)), /授权过期.*去授权.*上次额度.*65%/);
+  assert.equal(f.qwenCalls.length, 1);
+  const toggles = nodes(panel.draw()).filter(n => n.props.type === 'checkbox');
+  assert.equal(toggles.length, 2);
+  assert(toggles.every(n => !n.props.checked));
+  assert(toggles[1].props.disabled);
+  toggles[0].props.onChange({target:{checked:true}});
+  const autoOpen = nodes(panel.draw()).filter(n => n.props.type === 'checkbox')[1];
+  assert(!autoOpen.props.disabled);
+  autoOpen.props.onChange({target:{checked:true}});
+  assert.equal(opened.length,0);
+  await nodes(panel.draw()).find(n=>n.tag==='button' && words(n)==='检查状态').props.onClick();
+  await settled();
+  assert.deepEqual(opened, [[url, '_blank', 'noopener,noreferrer']]);
+  assert.equal(nodes(panel.draw()).find(n => n.tag === 'a').props.href, url);
+  assert.match(words(view.draw(true)), /等待确认.*打开授权页/);
+  assert.deepEqual(JSON.parse([...stored.values()][0]), {auto:true,open:true});
+  await f.advance(2400);
+  assert.match(words(panel.draw()), /已登录/);
+  assert.doesNotMatch(words(view.draw(true)), /上次额度|去授权/);
+  assert.match(words(view.draw(true)), /65%/);
+  assert.equal(opened.length, 1);
+  assert.equal(f.qwenCalls.length, 5);
+  view.unmount(); panel.unmount(); f.dispose();
+  assert.equal(f.timers.size,0);
+});
+
+test('Qwen network errors and explicit sign-out never start automatic login, manual confirmation has a fallback link', async () => {
+  const f = fixture();
+  f.window.localStorage = { getItem: () => '{"auto":true,"open":true}' };
+  f.window.open = () => { throw Error('blocked'); };
+  let status = 'network';
+  f.handlers.qwen = async (_, method) => method.endsWith('-start') ? ok({phase:'waiting',initiated:true,url:'https://platform.qianwenai.com/signin',expiresAt:NOW+90000})
+    : method.endsWith('-cancel') ? ok({phase:'cancelled'}) : ok({status});
+  f.plugin.apply(f.ctx);
+  const panel = f.mount('settings.section'); panel.draw(); await settled();
+  assert.match(words(panel.draw()),/网络异常/);
+  const click = label => nodes(panel.draw()).find(n=>n.tag==='button' && words(n)===label).props.onClick();
+  status='signed-out'; await click('检查状态');
+  assert.equal(f.qwenCalls.length,2);
+  await click('去授权');
+  assert.match(words(panel.draw()),/打开授权页/);
+  await click('停止等待');
+  await f.advance(4000);
+  assert.equal(f.qwenCalls.length,4);
+  assert.match(words(panel.draw()), /已停止等待/);
+  assert.doesNotMatch(words(panel.draw()),/打开授权页/);
+  panel.unmount(); f.dispose();
+});
+
+test('sidebar retry opens the QianWen account link after a blocked first response', async () => {
+  const f=fixture(), opened=[];
+  const url='https://account.qianwenai.com/device/verify?app_type=test&lang=zh&auth_token=fixture&oauth_callback=mock';
+  f.window.open=(...args)=>opened.push(args);
+  let attempts=0;
+  f.handlers.qwen=async (_,method)=>{
+    if (!method.endsWith('-start')) return ok({status:'expired'});
+    return ok(++attempts===1 ? {phase:'blocked-link'} : {phase:'waiting',initiated:true,url,expiresAt:NOW+214000});
+  };
+  f.plugin.apply(f.ctx);const view=f.mount();view.draw(true);await settled();
+  const click=label=>nodes(view.draw(true)).find(n=>n.tag==='button'&&words(n)===label).props.onClick();
+  await click('去授权'); assert.match(words(view.draw(true)),/授权链接被拦截/);assert.equal(opened.length,0);
+  await click('重试'); assert.deepEqual(opened,[[url,'_blank','noopener,noreferrer']]);
+  assert.match(words(view.draw(true)),/等待确认.*打开授权页/);
+  assert.equal(nodes(view.draw(true)).find(n=>n.tag==='a').props.href,url);
+  view.unmount();f.dispose();
+});
+
+test('automatic sign-in without opening tabs and post-confirmation refresh errors remain recoverable', async () => {
+  const f=fixture(); let calls=0, opened=0;
+  f.window.localStorage={getItem:()=>'{"auto":true,"open":false}'};
+  f.window.open=()=>{opened++;};
+  f.handlers.qwen=async (_,method)=>{
+    if(method.endsWith('-auto'))return ok({phase:'waiting',initiated:true,url:'https://platform.qianwenai.com/verify',expiresAt:NOW+30000});
+    if(method.endsWith('-check'))return ok({phase:'success'});
+    calls++;return ok(calls===1?{status:'expired',canAuto:true}:calls===2?{status:'timeout'}:{status:'ready',windows:[{period:'weekly',percent:30}]});
+  };
+  f.plugin.apply(f.ctx); const panel=f.mount('settings.section');panel.draw();await settled();
+  assert.match(words(panel.draw()), /等待确认/);assert.equal(opened,0);
+  await f.advance(2500);assert.match(words(panel.draw()),/已授权，额度刷新失败/);
+  await nodes(panel.draw()).find(n=>n.tag==='button'&&words(n)==='检查状态').props.onClick();
+  assert.match(words(panel.draw()),/已登录/);assert.equal(opened,0);
+  panel.unmount();f.dispose();
 });
 
 function untilAborted(signal) {

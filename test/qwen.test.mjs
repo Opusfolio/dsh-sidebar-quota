@@ -58,7 +58,9 @@ test("only invokes the fixed official read command, filters the environment and 
   const throws = (code, killed) => async () => { throw Object.assign(Error("do not expose this"), { code, killed }); };
   assert.deepEqual(await readQwen(signal, { ...options, run: throws(2) }), { status: "signed-out", windows: [] });
   assert.deepEqual(await readQwen(signal, { ...options, run: throws(null, true) }), { status: "timeout", windows: [] });
-  assert.deepEqual(await readQwen(signal, { ...options, run: throws(3) }), { status: "unavailable", windows: [] });
+  assert.deepEqual(await readQwen(signal, { ...options, run: throws(3) }), { status: "network", windows: [] });
+  const expired = async () => { throw { code: 2, stderr: JSON.stringify({ error: { code: 'TOKEN_EXPIRED', message: 'private' } }) }; };
+  assert.deepEqual(await readQwen(signal, { ...options, run: expired }), { status: 'expired', windows: [] });
   assert.equal((await readQwen(signal, { ...options, find: async () => ({ status: "missing-cli" }), run: throws(3) })).status, "missing-cli");
 });
 

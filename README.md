@@ -4,9 +4,9 @@
 
 ## 安装
 
-1. 在 DSH「插件 → 添加插件」粘贴 [v0.1.5 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.5/dsh-sidebar-quota-0.1.5.tgz)，也可以下载 `.tgz` 后输入本地绝对路径，不需要执行构建脚本。
+1. 在 DSH「插件 → 添加插件」粘贴 [v0.1.6 安装包直链](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.6/dsh-sidebar-quota-0.1.6.tgz)，也可以下载 `.tgz` 后输入本地绝对路径，不需要执行构建脚本。
 2. 本机统计无需登录额外的订阅服务。若要查看 Codex 或 Antigravity 额度，请启用并登录 `dsh-codex-subscription` 或 `dsh-agy-link`。千问额度还需要[安装并登录官方 CLI](#千问-ai-平台-token-plan)。
-3. 展开左侧栏，在个人资料上方查看「剩余额度」卡片。如提示同名插件已安装，请先移除旧版侧栏插件再添加新版，并按提示重启。回滚可重新添加 [v0.1.4 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.4/dsh-sidebar-quota-0.1.4.tgz)。
+3. 展开左侧栏，在个人资料上方查看「剩余额度」卡片。如提示同名插件已安装，请先移除旧版侧栏插件再添加新版，并按提示重启。回滚可重新添加 [v0.1.5 安装包](https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.5/dsh-sidebar-quota-0.1.5.tgz)。
 
 ## 每日 Token 用量
 
@@ -31,11 +31,15 @@
 
 ## 千问 AI 平台 Token Plan
 
-支持 `platform.qianwenai.com` 的 **Token Plan 个人版**，不是阿里云百炼 Coding Plan、千问聊天会员或国际版。请在运行 DSH 的同一台电脑、同一个系统账号安装 [QianWen 官方 CLI](https://platform.qianwenai.com/cli) 1.14.0 或更新的 1.x 版本，并在终端执行 `qianwen auth login`。插件不会自动安装 CLI、触发登录或读取浏览器 Cookie。Windows 默认识别 npm 全局安装；若使用非标准位置，可以通过 `DSH_QIANWEN_CLI_PATH` 给 DSH Host 指定官方 npm 包内 `dist/bin/qianwen.js` 的绝对路径。
+支持 `platform.qianwenai.com` 的 **Token Plan 个人版**，不是阿里云百炼 Coding Plan、千问聊天会员或国际版。请在运行 DSH 的同一台电脑、同一个系统账号安装 [QianWen 官方 CLI](https://platform.qianwenai.com/cli) 1.14.0 或更新的 1.x 版本。在侧栏或 **设置 → 侧栏订阅额度 → 千问授权** 点击「去授权」，在千问官网确认后会自动刷新。若浏览器拦截了弹窗，请点击「打开授权页」。也可以在终端执行 `qianwen auth login`。插件不会自动安装 CLI 或读取浏览器 Cookie。Windows 默认识别 npm 全局安装；若使用非标准位置，可以通过 `DSH_QIANWEN_CLI_PATH` 给 DSH Host 指定官方 npm 包内 `dist/bin/qianwen.js` 的绝对路径。
 
-登录后点「剩余额度」卡片上的刷新。插件只运行 [官方只读额度命令](https://platform.qianwenai.com/docs/api-reference/preparation/cli#subscription-tokenplan-status) `qianwen subscription tokenplan status --edition individual --format json`。通常显示月度剩余百分比；上游有周窗口或明确的重置时间时才显示对应数据。不按套餐标称值反推 Credits，不显示团队额度或独立的 Harness 权益。真实 Credits 绝对值可在[官方工作台](https://platform.qianwenai.com/home/analytics/token-plan/individual)查看。仅 DSH 实例所有者可查询；浏览器只接收额度窗口和状态，不接收 CLI 原始输出或账号信息。
+- 「过期时自动发起授权」和「自动发起时打开浏览器」均默认关闭，偏好仅保存在当前浏览器的当前站点。启用后可点「检查状态」立即检测。侧栏可见时会定时检查额度，只有 CLI 明确报告授权过期才会尝试自动登录，不会因退出账号或网络故障而弹窗。
+- 使用官方 CLI 的 `auth login --init-only` 和 `--complete`，仅向实例所有者显示经检查的 HTTPS 验证链接。必须由本人在官方网页确认；插件不会代为确认。每个运行中的插件实例同一时间只启动一个流程，每次过期自动尝试一次，最多等 5 分钟，超时可手动重试。「停止等待」不会退出账号或撤销已完成的授权。授权期间请勿另行运行 CLI 登录。
+- 过期或临时错误时，若有上次成功读取的额度，将显示缓存及时间，不作为当前值。缓存仅在宿主插件内存中保留，明确退出、登录成功或重启时清除。
 
-**Qwen Token Plan (mainland China, Personal):** Install the official QianWen CLI on the DSH host and run `qianwen auth login` separately. The widget reports remaining percentages and upstream-provided reset times only. It never extracts browser cookies or requests an inference key.
+额度查询使用 [官方只读额度命令](https://platform.qianwenai.com/docs/api-reference/preparation/cli#subscription-tokenplan-status) `qianwen subscription tokenplan status --edition individual --format json`。通常显示月度剩余百分比；上游有周窗口或明确的重置时间时才显示对应数据。不按套餐标称值反推 Credits，不显示团队额度或独立的 Harness 权益。真实 Credits 绝对值可在[官方工作台](https://platform.qianwenai.com/home/analytics/token-plan/individual)查看。仅 DSH 实例所有者可查询；浏览器不接收 CLI 原始输出、登录凭据或账号信息。
+
+**Qwen Token Plan (mainland China, Personal):** Install the official QianWen CLI on the DSH host. Select Sign in under Settings → Sidebar quota and confirm on the official site. Optionally enable one automatic attempt on expiry and browser opening. Both are off by default. If a popup is blocked, select Open sign-in. The widget reports remaining percentages and upstream-provided reset times only. It never extracts browser cookies or requests an inference key.
 
 ## 兼容性与隐私
 

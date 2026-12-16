@@ -4,4 +4,4 @@ category: usage
 description:
   en: View daily and cumulative DSH token usage by provider and model, Codex, Antigravity and Qwen Personal Token Plan quota, and DeepSeek balances.
   zh: 按来源和模型查看每日与累计 Token 用量及趋势，侧栏显示 Codex、Antigravity、千问个人版 Token Plan 剩余额度和 DeepSeek 钱包余额。
-tarball: https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.5/dsh-sidebar-quota-0.1.5.tgz
+tarball: https://github.com/Opusfolio/dsh-sidebar-quota/releases/download/v0.1.6/dsh-sidebar-quota-0.1.6.tgz
